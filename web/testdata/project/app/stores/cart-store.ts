@@ -1,0 +1,90 @@
+import { defineStore } from 'pinia'
+import { computed, ref, watch } from 'vue'
+
+export const useCartStore = defineStore('cart', () => {
+  const field0 = ref(0)
+  const field1 = ref(1)
+  const field2 = ref(2)
+  const field3 = ref(3)
+  const field4 = ref(4)
+  const field5 = ref(5)
+  const field6 = ref(6)
+  const field7 = ref(7)
+  const field8 = ref(8)
+  const field9 = ref(9)
+  const field10 = ref(10)
+  const field11 = ref(11)
+  const field12 = ref(12)
+  const field13 = ref(13)
+  const field14 = ref(14)
+  const field15 = ref(15)
+  const field16 = ref(16)
+  const field17 = ref(17)
+  const field18 = ref(18)
+  const field19 = ref(19)
+  const field20 = ref(20)
+  const field21 = ref(21)
+  const field22 = ref(22)
+  const field23 = ref(23)
+  const field24 = ref(24)
+  const field25 = ref(25)
+  const field26 = ref(26)
+  const field27 = ref(27)
+  const field28 = ref(28)
+  const field29 = ref(29)
+  const field30 = ref(30)
+  const field31 = ref(31)
+  const field32 = ref(32)
+  const field33 = ref(33)
+  const field34 = ref(34)
+  const field35 = ref(35)
+  const field36 = ref(36)
+  const field37 = ref(37)
+  const field38 = ref(38)
+  const field39 = ref(39)
+  const field40 = ref(40)
+  const field41 = ref(41)
+  const field42 = ref(42)
+  const field43 = ref(43)
+  const field44 = ref(44)
+  const field45 = ref(45)
+  const field46 = ref(46)
+  const field47 = ref(47)
+  const field48 = ref(48)
+  const field49 = ref(49)
+  const field50 = ref(50)
+  const field51 = ref(51)
+  const field52 = ref(52)
+  const field53 = ref(53)
+  const field54 = ref(54)
+  const field55 = ref(55)
+  const field56 = ref(56)
+  const field57 = ref(57)
+  const field58 = ref(58)
+  const field59 = ref(59)
+  const field60 = ref(60)
+  const field61 = ref(61)
+  const field62 = ref(62)
+  const field63 = ref(63)
+  const field64 = ref(64)
+  const field65 = ref(65)
+  const field66 = ref(66)
+  const field67 = ref(67)
+  const field68 = ref(68)
+  const field69 = ref(69)
+  const label = computed(() => {
+    if (field1.value) {
+      return 'a'
+    } else {
+      return 'b'
+    }
+  })
+  watch(() => field2.value, (v) => {
+    if (v) {
+      return
+    } else {
+      field3.value = 1
+    }
+  })
+  return { label }
+})

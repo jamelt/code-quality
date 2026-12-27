@@ -1,0 +1,7 @@
+Review this Python function from {{.File}} for two things only.
+
+llm-naming: names (the function, its parameters, variables, classes) that mislead or hide intent, or break PEP 8 naming. Short names in small scopes (i, e, f, k, v) are idiomatic; do not flag them.
+
+llm-comments: comments or docstrings that only restate the code, are out of date with it, or narrate what better names or a smaller function would make obvious. Comments that explain why are good; do not flag them.
+
+{{.Code}}

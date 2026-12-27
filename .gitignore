@@ -1,0 +1,8 @@
+/build/
+/tools/node_modules/
+/tools/package-lock.json
+.DS_Store
+/dist/
+!/AGENTS.md
+/python/helper/.venv/
+/rust/helper/target/

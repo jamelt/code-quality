@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# code-quality: builds the checker into the per-user cache when its sources
+# changed, then runs it with the caller's arguments and working directory.
+# Other tools call this script (or the built binary) instead of the source.
+#
+#   bin/code-quality --repo ~/Projects/x check
+#   bin/code-quality --repo ~/Projects/x --base main go
+set -euo pipefail
+
+home="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cache="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/code-quality"
+bin="$cache/code-quality"
+
+stale() {
+  [ ! -x "$bin" ] && return 0
+  [ -n "$(find "$home" -path "$home/tools/node_modules" -prune -o \
+    \( -name '*.go' -o -name '*.yml' -o -name '*.mjs' -o -name '*.tmpl' -o -name '*.txt' -o -name 'go.mod' -o -name 'go.sum' \) \
+    -newer "$bin" -print -quit)" ]
+}
+
+if stale; then
+  mkdir -p "$cache"
+  go -C "$home" build -o "$bin" ./cmd/code-quality
+fi
+exec "$bin" "$@"

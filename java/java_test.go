@@ -1,0 +1,177 @@
+package java
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"codequality/config"
+	"codequality/model"
+)
+
+// repo writes files into a temporary repository.
+func repo(t *testing.T, files map[string]string) string {
+	t.Helper()
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	for rel, src := range files {
+		abs := filepath.Join(root, rel)
+		require.NoError(t, os.MkdirAll(filepath.Dir(abs), 0o755))
+		require.NoError(t, os.WriteFile(abs, []byte(src), 0o644))
+	}
+	return root
+}
+
+// helperOnly is the settings with the given YAML, without the rules PMD runs.
+func helperOnly(t *testing.T, yaml string) *config.Config {
+	t.Helper()
+	cfg, err := config.Parse([]byte(yaml), "test")
+	require.NoError(t, err)
+	cfg.Java.Rules.Gocognit.Enabled = false
+	cfg.Java.Rules.Dupl.Enabled = false
+	return cfg
+}
+
+func run(t *testing.T, cfg *config.Config, root string) *model.Result {
+	t.Helper()
+	jdk(t)
+	res, err := Run(context.Background(), cfg, Options{Root: root})
+	require.NoError(t, err)
+	return res
+}
+
+func ruleNames(fs []model.Finding) []string {
+	var out []string
+	for _, f := range fs {
+		if !slices.Contains(out, f.Rule) {
+			out = append(out, f.Rule)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+const offending = `package p;
+
+import org.apache.log4j.Logger;
+
+/** App. */
+class App {
+	private Store store;
+	private int hits;
+	private String name;
+	static { System.getenv("X"); }
+	void a() { hits++; hits++; }
+	void b() { print(hits); print(hits); }
+	void c() { name = "stage"; print(name); }
+	void d() { print(name); print("stage"); print("stage"); }
+	void early(int x) { if (x > 0) { return; } else { print(42); } }
+	void flags(boolean fast, int p, int q, int r) {
+		if (fast) { if (p > 0) { if (q > 0) { if (r > 0) { print(p); } } } }
+		if (p > 0 && q > 0 && r > 0 && p > q && q > r) { print(q); }
+		if (!fast) { print(1); } else { print(0); }
+		try { print(p); } catch (Exception e) {}
+		// print(p);
+		print(3);
+		// one
+		// two
+		// three
+		// four
+		// five
+		// six
+		// ---- banner
+	}
+	void setStoreService(StoreService s) { this.store = s; }
+	void helper() {}
+	void caller() { helper(); }
+}
+
+class Facade {
+	private Repo repo;
+	void get(int id) { repo.get(id); }
+	void put(int id) { repo.put(id); }
+	void cut(int id) { repo.cut(id); }
+}
+
+record JobDeps(Supplier<String> clock) {}
+`
+
+func TestRunReportsEveryHelperRule(t *testing.T) {
+	cfg := helperOnly(t, `java:
+  rules:
+    funlen: {statements: 8}
+    gocyclo: {min-complexity: 5}
+    typesize: {max-methods: 5}
+    filesize: {lines: 20}
+    imports: {deny: [{pkg: org.apache.log4j, reason: use slf4j}]}
+`)
+	root := repo(t, map[string]string{
+		"src/main/java/p/App.java":     offending,
+		"src/test/java/p/AppTest.java": "class AppTest {\n void t(int x) { assert x > 0; }\n}\n",
+		"src/main/java/p/Bad.java":     "class Bad {\n",
+	})
+	res := run(t, cfg, root)
+	assert.Equal(t, []string{
+		"cohesion", "commentdensity", "commentedcode", "condition", "earlyreturn", "filesize", "flagparam",
+		"funcfields", "funlen", "gocyclo", "imports", "init", "magicstrings", "mnd", "negation", "nestif",
+		"noisecomment", "parse", "passthrough", "restatedoc", "setter", "signature", "stepdown",
+		"swallowed", "testassert", "typesize",
+	}, ruleNames(res.Findings))
+	assert.Equal(t, 3, res.Files)
+	for _, f := range res.Findings {
+		if f.Rule == "nestif" {
+			assert.Equal(t, "App.flags", f.Func)
+			assert.Equal(t, "src/main/java/p", f.Package)
+		}
+	}
+}
+
+func TestConstructorsOptionFreesMatchingClasses(t *testing.T) {
+	root := repo(t, map[string]string{"A.java": `class UserService { UserService(A a, B b, C c, D d) {} }
+class Money { Money(A a, B b, C c, D d) {} }`})
+	res := run(t, helperOnly(t, "java: {rules: {signature: {constructors: 'Service$'}}}"), root)
+	require.Len(t, res.Findings, 1)
+	assert.Equal(t, "Money.Money", res.Findings[0].Func)
+}
+
+func TestDiscoverySkipsBuildOutputOnlyNextToABuildFile(t *testing.T) {
+	root := repo(t, map[string]string{
+		"a/pom.xml":                          "<project/>",
+		"a/target/Gen.java":                  "class Gen {}",
+		"a/src/main/java/com/x/build/A.java": "class A {}",
+		"b/build.gradle.kts":                 "",
+		"b/build/B.java":                     "class B {}",
+		"b/out/C.java":                       "class C {}",
+		"c/target/D.java":                    "class D {}",
+		".hidden/E.java":                     "class E {}",
+		"vendor/F.java":                      "class F {}",
+	})
+	cfg, err := config.Parse(nil, "defaults")
+	require.NoError(t, err)
+	files, err := Find(cfg, root)
+	require.NoError(t, err)
+	var rels []string
+	for _, f := range files {
+		rels = append(rels, f.Rel)
+	}
+	assert.ElementsMatch(t, []string{"a/src/main/java/com/x/build/A.java", "c/target/D.java"}, rels)
+}
+
+func TestGeneratedSkipped(t *testing.T) {
+	root := repo(t, map[string]string{"T.java": "// Autogenerated by Thrift Compiler. DO NOT EDIT\nclass T { void f() { int x = 7 * 6; } }\n"})
+	res := run(t, helperOnly(t, ""), root)
+	assert.Empty(t, res.Findings)
+	assert.Equal(t, 0, res.Files)
+}
+
+func TestDeniedImportIncludesStaticImports(t *testing.T) {
+	root := repo(t, map[string]string{"A.java": "import static org.apache.log4j.Level.INFO;\nclass A {}\n"})
+	res := run(t, helperOnly(t, "java: {rules: {imports: {deny: [{pkg: org.apache.log4j, reason: slf4j}]}}}"), root)
+	require.Len(t, res.Findings, 1)
+	assert.Equal(t, "import org.apache.log4j.Level.INFO is not allowed here: slf4j", res.Findings[0].Message)
+}

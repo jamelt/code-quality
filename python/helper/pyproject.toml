@@ -1,0 +1,11 @@
+# The embedded measuring helper as a uv project, so code-quality checks its
+# own Python (make self-check). The helper itself uses the standard library
+# only; these are the checker's dev tools.
+[project]
+name = "code-quality-helper"
+version = "0"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = ["ruff", "complexipy", "jscpd", "vulture"]

@@ -1,0 +1,80 @@
+fn dispatch(token: Token) -> u8 {
+    match token {
+        Token::Start => 1,
+        Token::End => 2,
+        _ => 0,
+    }
+}
+
+fn ladder(a: bool, b: bool) -> u8 {
+    if a {
+        1
+    } else if b {
+        2
+    } else {
+        0
+    }
+}
+
+async fn pipeline() -> Result<u8, Fault> {
+    let a = read().await?;
+    Ok(convert(a)?)
+}
+
+fn guard(value: Option<u8>, b: bool) -> u8 {
+    let Some(value) = value else { return 0 };
+    if value > 0 && b && ready() || busy() {
+        return value;
+    }
+    0
+}
+
+fn guarded_match(a: i32, b: bool) {
+    match a {
+        1 if b => run(),
+        _ if b => stop(),
+        _ => (),
+    }
+}
+
+fn scope(a: bool) {
+    let _work = || if a { run() };
+    let _pending = async { if a { run() } };
+    fn local(a: bool) { if a { run() } }
+    macro_tokens! { if a { run() } }
+}
+
+fn spin() {
+    'outer: loop {
+        while ready() {
+            break 'outer;
+        }
+    }
+}
+
+fn recurse(n: u8) {
+    if n > 0 {
+        recurse(n - 1);
+    }
+}
+
+fn let_chain(a: Option<u8>, b: bool) -> u8 {
+    if let Some(n) = a && n > 0 && b {
+        return n;
+    } else {
+        return 0;
+    }
+}
+
+fn expression(a: bool) -> u8 {
+    let value = if a { return 1; } else { 2 };
+    value
+}
+
+fn nested(a: bool, b: bool, c: bool) {
+    if a {
+        if b {
+            if c {}
+        } else if c {}
+    }
+}

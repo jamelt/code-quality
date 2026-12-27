@@ -1,0 +1,36 @@
+package model
+
+// PythonRules are the Python rules in report order; concepts shared with Go
+// use the Go names.
+var PythonRules = []RuleInfo{
+	{Name: RuleCognitive, Title: "Cognitive complexity", Column: true},
+	{Name: RuleCyclomatic, Title: "Cyclomatic complexity"},
+	{Name: RuleFunlen, Title: "Function length", Column: true},
+	{Name: RuleNesting, Title: "Nested ifs", Column: true},
+	{Name: RuleDuplicate, Title: "Duplicated blocks (lines)", Column: true},
+	{Name: RuleCohesion, Title: "Classes doing unrelated jobs (method groups)"},
+	{Name: RulePassthrough, Title: "Pass-through layers (forwarding methods)"},
+	{Name: RuleEarlyReturn, Title: "Else that should be an early return"},
+	{Name: RuleSignature, Title: "Function signatures"},
+	{Name: RuleFlagParam, Title: "Flag parameters", Column: true},
+	{Name: RuleCommentedCode, Title: "Commented-out code (lines)", Column: true},
+	{Name: RuleTestAssert, Title: "unittest-style assertions", Column: true, Counted: true},
+	{Name: RuleImports, Title: "Denied imports"},
+	{Name: RuleSetter, Title: "Setter injection"},
+	{Name: RuleRestateDoc, Title: "Docstrings that restate the name"},
+	{Name: RuleCommentDensity, Title: "Comment-heavy function bodies (comment lines)"},
+	{Name: RuleStepdown, Title: "Functions above their first caller"},
+	{Name: RuleMnd, Title: "Magic numbers in comparisons (ruff PLR2004)", Counted: true},
+	{Name: RuleMagicStrings, Title: "Strings that could be constants or enums"},
+	{Name: RuleSwallowed, Title: "Swallowed or blind exceptions (ruff S110, S112, BLE001)"},
+	{Name: RuleCondition, Title: "Complex conditions (boolean operators)"},
+	{Name: RuleNegation, Title: "Negated conditions and double negatives", Counted: true},
+	{Name: RuleFileSize, Title: "File size (lines of code)"},
+	{Name: RuleTypeSize, Title: "Class size (methods)"},
+	{Name: RuleNoiseComment, Title: "Noise comments (banners, end-of-block and change-log comments)", Counted: true},
+	{Name: RuleDeadcode, Title: "Unused code (vulture)"},
+	{Name: RuleParse, Title: "Files the project's Python cannot parse"},
+	{Name: RuleLLMSplit, Title: "LLM: suggested splits"},
+	{Name: RuleLLMNaming, Title: "LLM: naming"},
+	{Name: RuleLLMComments, Title: "LLM: comments"},
+}

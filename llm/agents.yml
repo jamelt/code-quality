@@ -1,0 +1,59 @@
+# Agent CLIs the `agent` LLM provider can drive (llm.provider: agent,
+# llm.agent: <name>). Each runs one prompt non-interactively and READ-ONLY:
+# no file edits, no shell. "{prompt}" is the question, "{options}" the model
+# flag (llm.agent-model) and llm.agent-args. Sources for every flag:
+# docs/research-agent-clis.md. CLIs with no read-only headless mode (Cline,
+# OpenHands, Warp) have no preset on purpose; see the README.
+
+claude: # Claude Code
+  bin: claude
+  args: [-p, "{prompt}", --tools, "Read,Grep,Glob", --disallowedTools, "mcp__*", --permission-mode, dontAsk,
+         --no-session-persistence, --output-format, text, "{options}"]
+  model-flag: --model
+
+codex: # OpenAI Codex CLI
+  bin: codex
+  args: [exec, --sandbox, read-only, --disable, shell_tool, --skip-git-repo-check, --ephemeral, --color, never,
+         "{options}", "{prompt}"]
+  model-flag: -m
+
+gemini: # Gemini CLI; add a ~/.gemini/policies TOML denying write_file, replace and run_shell_command
+  bin: gemini
+  args: ["{options}", -o, text, --approval-mode, default, -p, "{prompt}"]
+  model-flag: -m
+
+opencode: # opencode with its read-only plan agent (provider: opencode does the same with a model check)
+  bin: opencode
+  args: [run, --agent, plan, --archived, "{options}", "{prompt}"]
+  model-flag: -m
+
+kilo: # Kilo Code CLI, read-only ask agent
+  bin: kilo
+  args: [run, --agent, ask, "{options}", "{prompt}"]
+  model-flag: -m
+
+pi: # pi coding agent (@earendil-works/pi-coding-agent), read-only tools only
+  bin: pi
+  args: [-p, --no-session, --tools, "read,grep,find,ls", --no-mcp, --no-extensions, --no-context-files,
+         "{options}", --, "{prompt}"]
+  model-flag: --model
+
+goose: # Goose; no profile means no tool extensions. Pick the provider with agent-args: [--provider, NAME]
+  bin: goose
+  args: [run, --no-session, --no-profile, -q, --output-format, text, "{options}", -t, "{prompt}"]
+  model-flag: --model
+
+aider: # Aider in ask mode: no edits, no commits, no history files
+  bin: aider
+  args: [--chat-mode, ask, --dry-run, --no-auto-commits, --no-git, --no-gitignore,
+         --chat-history-file, /dev/null, --input-history-file, /dev/null, --no-suggest-shell-commands,
+         --no-auto-lint, --no-pretty, --no-stream, --analytics-disable, --no-check-update, "{options}",
+         --message, "{prompt}"]
+  model-flag: --model
+
+grok: # xAI Grok Build CLI; this read-only flag combination is not yet verified upstream
+  bin: grok
+  args: [--output-format, plain, --no-auto-update, --tools, "read_file,grep,list_dir", --permission-mode, dontAsk,
+         "{options}", -p, "{prompt}"]
+  model-flag: -m
+  note: unverified

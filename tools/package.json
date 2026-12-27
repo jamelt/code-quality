@@ -1,0 +1,8 @@
+{
+  "name": "code-quality-tools",
+  "private": true,
+  "description": "Node tools code-quality falls back to when the checked repository has none of its own (make tools).",
+  "devDependencies": {
+    "jscpd": "5.4.3"
+  }
+}

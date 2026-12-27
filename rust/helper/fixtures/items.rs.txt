@@ -1,0 +1,38 @@
+use crate::database::{self, execute as run, sql::{self as query, *}};
+pub use crate::ui::Control;
+extern crate logging as log;
+
+mod decoder {
+    impl Frame {
+        fn decode(&self, quiet: bool, logged: bool, input: &[u8], version: u8) {
+            log(logged);
+            match quiet {
+                true => skip(),
+                false => show(),
+            }
+        }
+    }
+
+    impl Decode for Frame {
+        fn decode(&self, quiet: bool, logged: bool, input: &[u8], version: u8) {
+            if quiet { run(); }
+        }
+    }
+
+    #[cfg(all(test, feature = "logging"))]
+    mod test_helpers {
+        fn helper(a: u8, b: u8, c: u8, d: u8) {}
+    }
+
+    #[cfg(any(test, feature = "logging"))]
+    fn shared(a: u8, b: u8, c: u8, d: u8) {}
+
+    #[test]
+    fn sample() {}
+
+    #[cfg(feature = "fast")]
+    fn variant() {}
+
+    #[cfg(not(feature = "fast"))]
+    fn variant() {}
+}

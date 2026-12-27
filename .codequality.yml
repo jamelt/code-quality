@@ -1,0 +1,14 @@
+# code-quality checks its own code: Go, shell and the Python helper.
+python:
+  projects: [python/helper]
+# The Go checker (rules, service) is one language's code: what languages
+# share lives in base.
+rules:
+  imports:
+    deny:
+      - pkg: codequality/rules
+        allow-in: ['^(rules|service|cmd)/']
+        reason: the Go checker; code that languages share lives in codequality/base
+      - pkg: codequality/service
+        allow-in: ['^(service|cmd)/']
+        reason: the Go run; no other language builds on it

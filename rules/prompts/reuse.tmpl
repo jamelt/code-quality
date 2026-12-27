@@ -1,0 +1,9 @@
+The team keeps shared helpers in its util packages and wants them reused instead of rewritten. Below is a Go function from {{.File}}, then shared functions that might already do part of its work.
+
+Report (rule llm-reuse) only where the function, or a clear part of it, re-implements one of the listed helpers: name the helper and the lines it would replace. Similar names alone are not enough.
+
+Function:
+{{.Code}}
+
+Shared helpers:
+{{.Context}}

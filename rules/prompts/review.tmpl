@@ -1,0 +1,7 @@
+Review this Go function from {{.File}} for two things only.
+
+llm-naming: names (the function, its parameters, variables, types) that mislead or hide intent, or break Go naming conventions. Short names in small scopes (i, err, ctx, r, w, t) are idiomatic Go; do not flag them.
+
+llm-comments: comments that only restate the code, are out of date with it, or narrate what better names or a smaller function would make obvious. Comments that explain why are good; do not flag them.
+
+{{.Code}}

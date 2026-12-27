@@ -1,0 +1,7 @@
+Review this shell function from {{.File}} for two things only.
+
+llm-naming: names (the function, its local variables, its positional parameters once given a name) that mislead or hide intent. Shell conventions: functions and locals in snake_case, exported and constant variables in UPPER_CASE; short names in small loops (i, f, line) are idiomatic, do not flag them. Positional parameters ($1, $2) used far from the top of the function without being named with local are worth flagging.
+
+llm-comments: comments that only restate the command below them, are out of date with the code, or narrate what better names or a smaller function would make obvious. Comments that explain why (a workaround, an odd flag, an ordering constraint) are good; do not flag them.
+
+{{.Code}}

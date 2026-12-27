@@ -1,0 +1,256 @@
+# Example .codequality.yml for a monorepo with a Go backend in src/go, a Vue
+# front end in src/web and a message catalogue. Copy it to the root of your
+# repository as .codequality.yml and change the paths. Unset keys keep the
+# built-in defaults (golangci-lint v1.64 numbers: funlen 60/40, gocognit 15,
+# nestif 4, dupl 80).
+
+# Regexps on slash paths relative to the repository root.
+exclude:
+  - (^|/)vendor/
+  - (^|/)testdata/
+  - (^|/)node_modules/
+  - (^|/)mocks?/
+  - (^|/|_)mocks?\.go$
+  # Third-party code copied into the repo: not yours to fix.
+  - ^src/go/third_party/
+  - \.pb\.go$
+
+# Files marked "Code generated ... DO NOT EDIT" (protobuf, swagger, wire)
+# are skipped.
+skip-generated: true
+
+report:
+  top: 20
+
+# Debt score: every finding in a failing rule costs its rule's minutes plus
+# per-unit minutes for each unit over the limit (see rules below); density
+# is minutes per 1,000 lines. Grade bands are upper bounds for A, B, C, D.
+score:
+  grades: [50, 125, 250, 500]
+
+# Slow path (--llm), experimental and report-only: a language model's advice
+# on reuse, naming, comments and splits. See the README for the providers.
+# Keys never go here: name an environment variable or a key file.
+llm:
+  provider: openai # or auto, opencode, command
+  url: http://localhost:8000/v1 # any OpenAI-compatible server
+  model: your-model
+  api-key-env: CODEQUALITY_LLM_API_KEY
+  max-calls: 10 # uncached calls per run; answers are cached
+  timeout: 600 # seconds per call
+  top: 10 # full runs ask about the costliest functions
+  index: ['^src/go/util/'] # shared helpers the reuse check offers
+
+# Every rule takes enabled, tests (also check _test.go files), exclude (path
+# regexps) and report-only (show findings, never fail the run).
+rules:
+  gocognit:
+    min-complexity: 15 # report above this
+  gocyclo:
+    min-complexity: 15 # report above this
+    report-only: true # mostly repeats gocognit; penalises flat switches
+  funlen:
+    lines: 60 # comment lines do not count
+    statements: 40
+  nestif:
+    min-complexity: 4 # report at or above this
+    tests: true
+  dupl:
+    threshold: 80 # tokens; tests are left out (table tests repeat by design)
+  cohesion:
+    min-methods: 4 # struct types whose methods split into unrelated groups
+    report-only: true # heuristic; promote once the hits have been reviewed
+  passthrough:
+    enabled: true # types whose methods mostly forward to one field: use the field
+  earlyreturn:
+    enabled: true # else after return/continue/break; invert and return early
+  signature:
+    max-params: 3
+    max-results: 2 # also: context.Context must be the first parameter
+  namedresults:
+    # Named results document their values, so they are kept; the rule flags
+    # them only where the body uses the names as local variables: an
+    # assignment, the address of a name, or a naked return. A deferred
+    # closure that sets a named result (recover, close) is the allowed use;
+    # a line comment "// codequality: allow namedresults <reason>" directly
+    # above the function (reason not empty) suppresses one finding.
+    # Generated-parser style code may keep its named results.
+    exclude: ['^src/go/parsing/']
+  flagparam:
+    enabled: true # bool parameters the function branches on
+  commentedcode:
+    tests: true # comment groups that are only Go code: delete them
+  testassert:
+    methods: [Error, Errorf, Fatal, Fatalf] # assert with testify instead
+  imports:
+    deny:
+      - pkg: github.com/spf13/cobra
+        allow-in: ['(^|/)cmd/']
+        reason: CLI code lives only in cmd/<command>
+  setter:
+    # SetXxx storing a dependency (a func, an interface, or a type named like
+    # this pattern): use the constructor (dependency injection). Data setters are fine.
+    dependency-types: (Service|Client|Store|Repo|Repository|Manager|Provider|Factory|Handler|Logger|Runner|Driver|Backend|Executor|Engine|Docker|DB|Conn|Pool)$
+  funcfields:
+    struct-suffix: Deps # function fields in *Deps structs: use small interfaces
+  restatedoc:
+    report-only: true # doc comments that only restate the name
+  commentdensity:
+    max-comments: 6 # comment lines inside one function body
+    report-only: true
+  deadcode:
+    enabled: false # --deadcode turns it on; it type-checks whole modules
+
+# Front end (code-quality web). Shared concepts keep the Go rule names, limits
+# and prices above, so both sides report on one debt scale. ESLint, jscpd and
+# knip load from each project's node_modules.
+frontend:
+  projects: [src/web] # npm project roots, each with its own node_modules
+  exclude:
+    - (^|/)dist/
+    - \.d\.ts$
+    - ^src/web/typings/
+    - ^src/web/tests/fixtures/
+  tests: ['\.(spec|test)\.[jt]s$', '^src/web/tests/']
+  # Shared code the reuse checks offer as alternatives.
+  shared:
+    - ^src/web/(lib|shared)/
+    - ^src/web/(components|composables)/
+  # Section order in <script setup> for viewlayout; empty until you pick
+  # one from the "view layout" notes in the report.
+  layout: []
+  rules:
+    gocognit:
+      min-complexity: 15
+    gocyclo:
+      min-complexity: 15
+      report-only: true
+    funlen:
+      lines: 60 # comment and blank lines do not count
+      statements: 40
+    nestif:
+      min-complexity: 4 # block nesting depth, at or above
+      tests: true
+    signature:
+      max-params: 3
+    dupl:
+      threshold: 80 # tokens; tests are left out
+    noany:
+      enabled: true # never any; use unknown and narrow
+    naming:
+      enabled: true # camelCase values, PascalCase types; properties are free
+    apistyle:
+      enabled: true # <script setup> only: no Options API, no mixins
+    blocklang:
+      script: ts # <script lang="ts">; template and style languages are optional
+      template: pug
+      style: stylus
+    scopedstyle:
+      report-only: true # global overrides (app.vue, third-party styling) can be legitimate
+    filename:
+      enabled: true # kebab-case; use-x.ts exports useX; x-store.ts defines a store
+    props:
+      max-props: 8
+    emits:
+      enabled: false # past-tense event names (saved, closed)
+      report-only: true
+    componentsize:
+      lines: 200 # a guideline, not a limit
+      report-only: true
+    templatesize:
+      lines: 120 # template lines, blank and comment lines not counted
+    templatedepth:
+      max-depth: 10 # CSS framework layouts nest several levels on their own
+    templateclones:
+      lines: 8 # repeated markup subtrees of at least this many lines
+    viewlayout:
+      report-only: true # until the layout has been used for a while
+    restatedoc:
+      report-only: true
+    commentdensity:
+      max-comments: 6
+      report-only: true
+    deadcode:
+      enabled: false # --deadcode turns it on (knip)
+
+# Message catalogues (code-quality i18n): a flat "id: text" YAML map.
+i18n:
+  catalog: locales/en.yml
+  rules:
+    msgid:
+      enabled: true # short phrases carry their own text as ID; no duplicate texts
+      phrase-words: 4 # short phrases of up to this many words carry their own text as ID
+      # keep-prefixes: [setting_] # IDs built at runtime (setting_ + name): never deleted or renamed
+      minutes: 5
+
+# Shell scripts (code-quality bash). Concepts shared with Go keep the Go rule
+# names and prices, so shell debt is on the same scale. ShellCheck must be on
+# PATH and jscpd findable (a frontend project's node_modules, the tool's own
+# from make tools, or PATH); a missing tool is an error, never a silent skip.
+shell:
+  # cmd || exit 1 and friends are the shell's early return: they add no
+  # complexity. Add your own die-style helpers here.
+  guards: [exit, return, die, fail, fatal, error, abort, usage, logFatal]
+  shfmt: # what the shfmt rule checks against; fix with the flags it prints
+    indent: 2
+    binary-next: true
+    case-indent: true
+  shellcheck:
+    severity: info # error, warning, info or style
+    disable: [SC1091] # sourced file not found: ShellCheck's setup, not the code
+  rules:
+    gocognit:
+      min-complexity: 15 # report above this, per function
+    funlen:
+      statements: 40 # statements first, then lines without comments
+      lines: 60
+    nestif:
+      min-complexity: 4 # nesting depth of if, loops and case, at or above this
+    toplevel:
+      statements: 15 # logic outside functions; logic belongs in functions and main
+      report-only: true
+    dupl:
+      threshold: 50 # jscpd tokens
+    commentedcode:
+      enabled: true
+    commentdensity:
+      max-comments: 6 # comment lines inside a function body
+      report-only: true
+    parse:
+      enabled: true # scripts bash -n rejects
+    unanalyzed:
+      report-only: true # bash accepts them but the parser cannot read them
+
+# Python (code-quality python): uv projects. Each needs ruff, complexipy and
+# jscpd as dev dependencies (uv add --dev ruff complexipy jscpd), plus
+# vulture for --deadcode. Concepts shared with Go keep the Go rule names,
+# limits and prices.
+python:
+  projects: [tools/py] # directories with pyproject.toml and a synced .venv
+  rules:
+    imports:
+      deny:
+        - pkg: requests
+          allow-in: ['^tools/py/src/client/']
+          reason: HTTP calls go through the client package
+
+# Java (code-quality java): every .java file is checked; no build is needed.
+java:
+  exclude: ['^src/java/generated/']
+  rules:
+    signature:
+      constructors: '(Service|Controller)$' # injection constructors take what they need
+    imports:
+      deny:
+        - pkg: org.apache.log4j
+          reason: log through slf4j
+
+# Rust (code-quality rust) discovers .rs files and reads Cargo editions.
+rust:
+  exclude: ['^crates/protocol/src/generated/']
+  rules:
+    imports:
+      deny:
+        - pkg: crate::storage
+          allow-in: ['^crates/server/src/']
+          reason: storage belongs to the server layer

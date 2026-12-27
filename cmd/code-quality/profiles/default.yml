@@ -1,0 +1,263 @@
+# Profile "default": every setting code-quality has, at its built-in value.
+# It is what a repository gets when it has no .codequality.yml of its own and
+# no --config or --profile. A test keeps this file identical to the built-in
+# defaults, so it doubles as the reference.
+#
+# To tune a repository, copy this file to <repo>/.codequality.yml and change
+# what you need (or keep only the keys you change: unset keys keep these
+# values). Unknown keys are errors.
+#
+# Every rule takes:
+#   enabled      run the rule
+#   report-only  show its findings, but never fail a run and never price them
+#   tests        also check test files
+#   exclude      path regexps (relative to the repository root) it skips
+#   minutes      debt for one finding; per-unit adds minutes for each unit
+#                over the limit (complexity point, line, parameter, clone line)
+# plus the limits named below. Limits match golangci-lint v1.64 where a rule
+# mirrors one.
+
+# Paths (regexps on slash paths relative to the root) no checker reads.
+exclude:
+  - (^|/)vendor/
+  - (^|/)testdata/
+  - (^|/)node_modules/
+  - (^|/)\.venv/
+  - (^|/)mocks?/
+  - (^|/|_)mocks?\.go$
+  - \.pb\.go$
+
+# Files marked "Code generated ... DO NOT EDIT" are skipped.
+skip-generated: true
+
+report:
+  top: 20 # rows per ranking table
+
+# Debt density bands, in minutes per 1,000 lines: upper bounds of A, B, C, D;
+# anything above is E.
+score:
+  grades: [50, 125, 250, 500]
+
+# Optional LLM advice (--llm): experimental and report-only. See the README
+# for the providers. Keys never go here: name an env variable or a key file.
+llm:
+  provider: auto # auto, openai (completions), agent (an agent CLI: llm.agent), opencode or command
+  api-key-env: CODEQUALITY_LLM_API_KEY
+  max-calls: 20 # uncached calls per run; answers are cached
+  opencode-agent: plan # opencode's read-only agent
+  timeout: 600 # seconds per call
+  top: 10 # full runs ask about the costliest functions
+
+# Go (code-quality go).
+rules:
+  gocognit: {enabled: true, tests: true, report-only-tests: true, min-complexity: 15, minutes: 10, per-unit: 2} # cognitive complexity, report above
+  gocyclo: {enabled: true, tests: true, report-only: true, min-complexity: 15, minutes: 5, per-unit: 1} # mostly repeats gocognit
+  funlen: {enabled: true, tests: true, report-only-tests: true, statements: 40, lines: 60, ignore-comments: true, minutes: 10, per-unit: 0.5}
+  nestif: {enabled: true, tests: true, min-complexity: 4, minutes: 10, per-unit: 3} # report at or above
+  dupl: {enabled: true, tests: true, report-only-tests: true, threshold: 80, minutes: 15, per-unit: 0.5} # tokens
+  cohesion: {enabled: true, report-only: true, min-methods: 4, minutes: 60, per-unit: 30} # LCOM4
+  passthrough: {enabled: true, minutes: 30, per-unit: 5} # types that only forward to one field
+  earlyreturn: {enabled: true, tests: true, report-only-tests: true, minutes: 2} # else after return; invert and return early
+  signature: {enabled: true, tests: true, report-only-tests: true, max-params: 3, max-results: 2, minutes: 10, per-unit: 5} # constructors: '^(New|new|Provide|provide)[A-Z]' frees DI constructors (NewX, ProvideX) from max-params
+  namedresults: {enabled: true, tests: true, report-only-tests: true, minutes: 3} # named results used as locals
+  flagparam: {enabled: true, tests: true, report-only-tests: true, minutes: 15} # bool parameters the function branches on
+  commentedcode: {enabled: true, tests: true, minutes: 2, per-unit: 0.2}
+  testassert: {enabled: true, methods: [Error, Errorf, Fatal, Fatalf], minutes: 1} # use testify
+  imports: {enabled: true, minutes: 15} # deny: [{pkg, allow-in: [path regexps], reason}]
+  init: {enabled: true, tests: true, report-only: true} # risky work during package initialization
+  setter:
+    enabled: true
+    minutes: 20
+    # SetXxx storing a func, an interface or a type named like this: use the constructor.
+    dependency-types: (Service|Client|Store|Repo|Repository|Manager|Provider|Factory|Handler|Logger|Runner|Driver|Backend|Executor|Engine|Docker|DB|Conn|Pool)$
+  funcfields: {enabled: true, struct-suffix: Deps, minutes: 15} # function fields in *Deps structs
+  restatedoc: {enabled: true, tests: true, report-only: true, minutes: 1} # doc comments that restate the name
+  commentdensity: {enabled: true, tests: true, report-only: true, max-comments: 6, minutes: 10, per-unit: 1}
+  stepdown: {enabled: true, tests: true, report-only: true, minutes: 2} # a function above its first caller (Clean Code's stepdown rule)
+  mnd: {enabled: true, report-only: true, minutes: 2} # magic numbers (go-mnd, as golangci-lint's mnd); skips tests
+  magicstrings: {enabled: true, report-only: true, minutes: 2, min-occurrences: 3}
+  swallowed: {enabled: true, tests: true, report-only: true, minutes: 10} # if err != nil blocks that drop the error
+  condition: {enabled: true, tests: true, report-only: true, max-operators: 3, minutes: 5, per-unit: 1} # && and || in one condition
+  negation: {enabled: true, tests: true, report-only: true, minutes: 2} # if !x with an else; !notX
+  filesize: {enabled: true, tests: true, report-only: true, lines: 500, minutes: 30, per-unit: 0.1} # lines of code
+  typesize: {enabled: true, report-only: true, max-methods: 20, minutes: 30, per-unit: 2} # methods per type
+  noisecomment: {enabled: true, tests: true, report-only: true, minutes: 1} # banners, end-of-block and change-log comments
+  deadcode: {enabled: false, minutes: 5, per-unit: 0.2} # --deadcode turns it on
+
+# Front end (code-quality web). List the npm project directories to check;
+# each needs ESLint, typescript-eslint, eslint-plugin-vue, jscpd and knip in
+# its own node_modules.
+frontend:
+  exclude: [(^|/)dist/, \.d\.ts$]
+  tests: ['\.(spec|test)\.[jt]s$']
+  rules:
+    gocognit: {enabled: true, tests: true, report-only-tests: true, min-complexity: 15, minutes: 10, per-unit: 2}
+    gocyclo: {enabled: true, tests: true, report-only: true, min-complexity: 15, minutes: 5, per-unit: 1}
+    funlen: {enabled: true, tests: true, report-only-tests: true, statements: 40, lines: 60, minutes: 10, per-unit: 0.5}
+    nestif: {enabled: true, tests: true, min-complexity: 4, minutes: 10, per-unit: 3} # block depth
+    signature: {enabled: true, tests: true, report-only-tests: true, max-params: 3, minutes: 10, per-unit: 5}
+    earlyreturn: {enabled: true, tests: true, report-only-tests: true, minutes: 2}
+    flagparam: {enabled: true, tests: true, report-only-tests: true, minutes: 15}
+    commentedcode: {enabled: true, tests: true, minutes: 2, per-unit: 0.2}
+    dupl: {enabled: true, tests: true, report-only-tests: true, threshold: 80, minutes: 15, per-unit: 0.5} # jscpd tokens
+    restatedoc: {enabled: true, tests: true, report-only: true, minutes: 1}
+    commentdensity: {enabled: true, tests: true, report-only: true, max-comments: 6, minutes: 10, per-unit: 1}
+    stepdown: {enabled: true, tests: true, report-only: true, minutes: 2} # a function above its first caller
+    mnd: {enabled: true, report-only: true, minutes: 2} # magic numbers (typescript-eslint no-magic-numbers)
+    magicstrings: {enabled: true, report-only: true, minutes: 2, min-occurrences: 3}
+    swallowed: {enabled: true, tests: true, report-only: true, minutes: 10} # empty or continuing catch blocks, empty .catch()
+    condition: {enabled: true, tests: true, report-only: true, max-operators: 3, minutes: 5, per-unit: 1} # && and || in one condition
+    negation: {enabled: true, tests: true, report-only: true, minutes: 2} # if !x with an else; !notX
+    filesize: {enabled: true, tests: true, report-only: true, lines: 500, minutes: 30, per-unit: 0.1} # lines of code (ESLint max-lines); components use componentsize
+    typesize: {enabled: true, report-only: true, max-methods: 20, minutes: 30, per-unit: 2} # methods per class
+    noisecomment: {enabled: true, tests: true, report-only: true, minutes: 1} # banners, end-of-block and change-log comments
+    deadcode: {enabled: false, report-only: true, minutes: 5, per-unit: 0.2} # knip, --deadcode
+    noany: {enabled: true, minutes: 5} # explicit any
+    naming: {enabled: true, minutes: 2} # camelCase values, PascalCase types
+    apistyle: {enabled: true, minutes: 60} # <script setup>, no Options API
+    blocklang: {enabled: true, script: ts, minutes: 20} # also template: pug, style: stylus to require them
+    scopedstyle: {enabled: true, report-only: true, minutes: 5}
+    filename: {enabled: true, tests: true, minutes: 5} # kebab-case files
+    props: {enabled: true, max-props: 8, minutes: 10, per-unit: 5}
+    emits: {enabled: false, report-only: true, minutes: 2} # past-tense event names
+    componentsize: {enabled: true, report-only: true, lines: 200, minutes: 30, per-unit: 0.1}
+    templatesize: {enabled: true, lines: 120, minutes: 15, per-unit: 0.5}
+    templatedepth: {enabled: true, max-depth: 10, minutes: 10, per-unit: 3} # Pug templates
+    templateclones: {enabled: true, lines: 8, minutes: 20, per-unit: 0.5} # Pug templates
+    viewlayout: {enabled: true, report-only: true, minutes: 10} # order in frontend.layout
+
+# Message catalogues (code-quality i18n): set catalog to a flat "id: text"
+# YAML map to turn the check on.
+i18n:
+  rules:
+    msgid: {enabled: true, phrase-words: 4, minutes: 5}
+
+# Shell scripts (code-quality bash). ShellCheck must be on PATH.
+shell:
+  guards: [exit, return, die, fail, fatal, error, abort, usage, logFatal] # cmd || die: no complexity
+  shfmt: {indent: 2, binary-next: true, case-indent: true}
+  shellcheck: {severity: info, disable: [SC1091]}
+  rules:
+    gocognit: {enabled: true, min-complexity: 15, minutes: 10, per-unit: 1}
+    funlen: {enabled: true, statements: 40, lines: 60, ignore-comments: true, minutes: 10, per-unit: 0.5}
+    nestif: {enabled: true, min-complexity: 4, minutes: 10, per-unit: 3}
+    toplevel: {enabled: true, report-only: true, statements: 15, minutes: 10, per-unit: 0.5}
+    commentdensity: {enabled: true, report-only: true, max-comments: 6, minutes: 10, per-unit: 1}
+    commentedcode: {enabled: true, minutes: 2, per-unit: 0.2}
+    shfmt: {enabled: true, minutes: 1}
+    shellcheck: {enabled: true, minutes: 5}
+    dupl: {enabled: true, threshold: 50, minutes: 15, per-unit: 0.5} # jscpd tokens
+    parse: {enabled: true, minutes: 30} # scripts bash -n rejects
+    unanalyzed: {enabled: true, report-only: true, minutes: 5}
+    earlyreturn: {enabled: true, minutes: 2} # else after exit, return, continue or break
+    signature: {enabled: true, max-params: 3, minutes: 10, per-unit: 5} # highest $N a function reads
+    flagparam: {enabled: true, minutes: 15} # $N (or a local copy) compared with true/false
+    restatedoc: {enabled: true, report-only: true, minutes: 1} # comment above a function
+    stepdown: {enabled: true, report-only: true, minutes: 2} # a function above its first caller (bats tests are callers)
+    mnd: {enabled: true, report-only: true, minutes: 2} # numbers compared in [[ ]], [ ] and (( ))
+    magicstrings: {enabled: true, report-only: true, minutes: 2, min-occurrences: 3}
+    condition: {enabled: true, report-only: true, max-operators: 3, minutes: 5, per-unit: 1} # && and || in one condition
+    negation: {enabled: true, report-only: true, minutes: 2} # if ! cmd with an else
+    filesize: {enabled: true, report-only: true, lines: 500, minutes: 30, per-unit: 0.1} # lines of code
+    noisecomment: {enabled: true, report-only: true, minutes: 1} # banners, end-of-block and change-log comments
+
+# Python (code-quality python): uv projects. Each needs ruff, complexipy and
+# jscpd as dev dependencies (vulture too for --deadcode).
+python:
+  projects: [.] # directories with pyproject.toml and a synced .venv
+  exclude: ['(^|/)\.venv/', (^|/)build/, (^|/)dist/]
+  tests: ['(^|/)tests?/', '(^|/)test_[^/]*\.py$', _test\.py$, '(^|/)conftest\.py$']
+  rules:
+    gocognit: {enabled: true, tests: true, report-only-tests: true, min-complexity: 15, minutes: 10, per-unit: 2} # complexipy
+    gocyclo: {enabled: true, tests: true, report-only: true, min-complexity: 15, minutes: 5, per-unit: 1}
+    funlen: {enabled: true, tests: true, report-only-tests: true, statements: 40, lines: 60, minutes: 10, per-unit: 0.5}
+    nestif: {enabled: true, tests: true, min-complexity: 4, minutes: 10, per-unit: 3}
+    dupl: {enabled: true, tests: true, report-only-tests: true, threshold: 80, minutes: 15, per-unit: 0.5} # jscpd tokens
+    signature: {enabled: true, tests: true, report-only-tests: true, max-params: 3, max-results: 2, minutes: 10, per-unit: 5}
+    flagparam: {enabled: true, tests: true, report-only-tests: true, minutes: 15}
+    earlyreturn: {enabled: true, tests: true, minutes: 2} # ruff RET505-508
+    commentedcode:
+      enabled: true
+      tests: true
+      minutes: 2
+      per-unit: 0.2
+      allow: ['^#\s*(fmt|py\w+|type|noqa|ruff|mypy|pragma)\b'] # tool directives are not code
+    commentdensity: {enabled: true, tests: true, report-only: true, max-comments: 6, minutes: 10, per-unit: 1}
+    restatedoc: {enabled: true, tests: true, report-only: true, minutes: 1}
+    stepdown: {enabled: true, tests: true, report-only: true, minutes: 2} # a function above its first caller
+    mnd: {enabled: true, report-only: true, minutes: 2} # magic numbers in comparisons (ruff PLR2004)
+    magicstrings: {enabled: true, report-only: true, minutes: 2, min-occurrences: 3}
+    swallowed: {enabled: true, tests: true, report-only: true, minutes: 10} # ruff S110, S112, BLE001
+    condition: {enabled: true, tests: true, report-only: true, max-operators: 3, minutes: 5, per-unit: 1} # && and || in one condition
+    negation: {enabled: true, tests: true, report-only: true, minutes: 2} # if !x with an else; not no_x
+    filesize: {enabled: true, tests: true, report-only: true, lines: 500, minutes: 30, per-unit: 0.1} # lines of code
+    typesize: {enabled: true, report-only: true, max-methods: 20, minutes: 30, per-unit: 2} # methods per class
+    noisecomment: {enabled: true, tests: true, report-only: true, minutes: 1} # banners, end-of-block and change-log comments
+    cohesion: {enabled: true, report-only: true, min-methods: 4, minutes: 60, per-unit: 30}
+    passthrough: {enabled: true, minutes: 30, per-unit: 5}
+    setter:
+      enabled: true
+      minutes: 20
+      dependency-types: (Service|Client|Store|Repo|Repository|Manager|Provider|Factory|Handler|Logger|Runner|Driver|Backend|Executor|Engine|DB|Conn|Pool|Session)$
+    testassert: {enabled: true, tests: true, minutes: 1} # ruff PT009, PT027
+    imports: {enabled: true, tests: true, minutes: 15} # deny: [{pkg: module, allow-in, reason}]
+    deadcode: {enabled: false, report-only: true, minutes: 5, per-unit: 0.2} # vulture, --deadcode
+    parse: {enabled: true, tests: true, minutes: 30}
+
+# Java (code-quality java): every .java file. Needs a JDK 17+ and PMD 7
+# (make java-tools). Build output next to a build file is left out.
+java:
+  tests: ['(^|/)src/[^/]*[tT]est[^/]*/', '(^|/)tests?/', '(Test|Tests|TestCase|IT)\.java$']
+  # release: 17 # Java language level to parse; default: the JDK's
+  # exclude: [path regexps]
+  rules:
+    gocognit: {enabled: true, tests: true, report-only-tests: true, min-complexity: 15, minutes: 10, per-unit: 2} # cognitive complexity, report above
+    gocyclo: {enabled: true, tests: true, report-only: true, min-complexity: 15, minutes: 5, per-unit: 1} # mostly repeats gocognit
+    funlen: {enabled: true, tests: true, report-only-tests: true, statements: 40, lines: 60, ignore-comments: true, minutes: 10, per-unit: 0.5}
+    nestif: {enabled: true, tests: true, min-complexity: 4, minutes: 10, per-unit: 3} # report at or above
+    dupl: {enabled: true, tests: true, report-only-tests: true, threshold: 80, minutes: 15, per-unit: 0.5} # tokens
+    cohesion: {enabled: true, report-only: true, min-methods: 4, minutes: 60, per-unit: 30} # LCOM4
+    passthrough: {enabled: true, minutes: 30, per-unit: 5} # types that only forward to one field
+    earlyreturn: {enabled: true, tests: true, report-only-tests: true, minutes: 2} # else after return; invert and return early
+    signature: {enabled: true, tests: true, report-only-tests: true, max-params: 3, minutes: 10, per-unit: 5} # constructors: '(Service|Controller)$' frees those classes' constructors from max-params
+    flagparam: {enabled: true, tests: true, report-only-tests: true, minutes: 15} # bool parameters the function branches on
+    commentedcode: {enabled: true, tests: true, minutes: 2, per-unit: 0.2}
+    testassert: {enabled: true, tests: true, minutes: 1} # assert, if (..) fail(), PMD SimplifiableTestAssertion
+    imports: {enabled: true, minutes: 15} # deny: [{pkg, allow-in: [path regexps], reason}]
+    init: {enabled: true, tests: true, report-only: true} # risky work in static initialization
+    setter:
+      enabled: true
+      minutes: 20
+      # setX storing a type named like this, or @Autowired/@Inject on a field: use the constructor.
+      dependency-types: (Service|Client|Store|Repo|Repository|Manager|Provider|Factory|Handler|Logger|Runner|Driver|Backend|Executor|Engine|Docker|DB|Conn|Pool|Template|DataSource)$
+    funcfields: {enabled: true, struct-suffix: Deps, minutes: 15} # functional-interface fields in *Deps types
+    restatedoc: {enabled: true, tests: true, report-only: true, minutes: 1} # doc comments that restate the name
+    commentdensity: {enabled: true, tests: true, report-only: true, max-comments: 6, minutes: 10, per-unit: 1}
+    stepdown: {enabled: true, tests: true, report-only: true, minutes: 2} # a function above its first caller (Clean Code's stepdown rule)
+    mnd: {enabled: true, report-only: true, minutes: 2} # magic numbers, as go-mnd counts them; skips tests
+    magicstrings: {enabled: true, report-only: true, minutes: 2, min-occurrences: 3}
+    swallowed: {enabled: true, tests: true, report-only: true, minutes: 10} # catch blocks that drop the exception
+    condition: {enabled: true, tests: true, report-only: true, max-operators: 3, minutes: 5, per-unit: 1} # && and || in one condition
+    negation: {enabled: true, tests: true, report-only: true, minutes: 2} # if !x with an else; !notX
+    filesize: {enabled: true, tests: true, report-only: true, lines: 500, minutes: 30, per-unit: 0.1} # lines of code
+    typesize: {enabled: true, report-only: true, max-methods: 20, minutes: 30, per-unit: 2} # methods per type
+    noisecomment: {enabled: true, tests: true, report-only: true, minutes: 1} # banners, end-of-block and change-log comments
+    deadcode: {enabled: false, report-only: true, minutes: 5, per-unit: 0.2} # unused private methods (PMD), --deadcode
+    parse: {enabled: true, tests: true, minutes: 30}
+
+rust:
+  tests: ['(^|/)tests/']
+  # edition: 2024 # overrides Cargo.toml and loose-source edition detection
+  # exclude: [path regexps]
+  rules:
+    gocognit: {enabled: true, tests: true, report-only-tests: true, min-complexity: 15, minutes: 10, per-unit: 2}
+    gocyclo: {enabled: true, tests: true, report-only: true, min-complexity: 15, minutes: 5, per-unit: 1}
+    funlen: {enabled: true, tests: true, report-only-tests: true, statements: 40, lines: 60, ignore-comments: true, minutes: 10, per-unit: 0.5}
+    nestif: {enabled: true, tests: true, min-complexity: 4, minutes: 10, per-unit: 3}
+    dupl: {enabled: true, tests: true, report-only-tests: true, threshold: 80, minutes: 15, per-unit: 0.5}
+    earlyreturn: {enabled: true, tests: true, report-only-tests: true, minutes: 2}
+    signature: {enabled: true, tests: true, report-only-tests: true, max-params: 3, minutes: 10, per-unit: 5}
+    flagparam: {enabled: true, tests: true, report-only-tests: true, minutes: 15}
+    imports: {enabled: true, minutes: 15} # deny: [{pkg, allow-in: [path regexps], reason}]
+    filesize: {enabled: true, tests: true, report-only: true, lines: 500, minutes: 30, per-unit: 0.1}
+    parse: {enabled: true, tests: true, minutes: 30}

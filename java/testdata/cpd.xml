@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?><pmd-cpd pmdVersion="7.30.0" timestamp="2026-12-23T17:54:02.637069-05:00" version="1.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://pmd-code.org/schema/cpd-report https://pmd.github.io/schema/cpd-report_1_0_0.xsd" xmlns="https://pmd-code.org/schema/cpd-report">
+    <file path="/copies/0/A.java" totalNumberOfTokens="153"/>
+    <file path="/copies/0/B.java" totalNumberOfTokens="153"/>
+    <file path="/copies/0/C.java" totalNumberOfTokens="153"/>
+    <duplication lines="13" tokens="151">
+        <file begintoken="2" column="9" endcolumn="2" endline="13" endtoken="152" line="1" path="/copies/0/A.java"/>
+        <file begintoken="156" column="9" endcolumn="2" endline="13" endtoken="306" line="1" path="/copies/0/B.java"/>
+        <file begintoken="310" column="9" endcolumn="2" endline="13" endtoken="460" line="1" path="/copies/0/C.java"/>
+        <codefragment><![CDATA[class A {
+    int f(int a, int b) {
+        int v0 = a + 0; if (v0 > b) { b += v0; }
+        int v1 = a + 1; if (v1 > b) { b += v1; }
+        int v2 = a + 2; if (v2 > b) { b += v2; }
+        int v3 = a + 3; if (v3 > b) { b += v3; }
+        int v4 = a + 4; if (v4 > b) { b += v4; }
+        int v5 = a + 5; if (v5 > b) { b += v5; }
+        int v6 = a + 6; if (v6 > b) { b += v6; }
+        int v7 = a + 7; if (v7 > b) { b += v7; }
+        return b;
+    }
+}
+]]></codefragment>
+    </duplication>
+</pmd-cpd>

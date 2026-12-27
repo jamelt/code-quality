@@ -1,0 +1,48 @@
+{
+  "formatVersion": 0,
+  "pmdVersion": "7.30.0",
+  "timestamp": "2026-12-23T17:50:04.552-05:00",
+  "files": [
+    {
+      "filename": "/copies/0/FooTest.java",
+      "violations": [
+        {
+          "beginline": 10,
+          "begincolumn": 5,
+          "endline": 10,
+          "endcolumn": 12,
+          "description": "The constructor \u0027FooTest()\u0027 has a cognitive complexity of 3, current threshold is 1",
+          "rule": "CognitiveComplexity",
+          "ruleset": "Design",
+          "priority": 3,
+          "externalInfoUrl": "https://docs.pmd-code.org/snapshot/pmd_rules_java_design.html#cognitivecomplexity"
+        },
+        {
+          "beginline": 11,
+          "begincolumn": 28,
+          "endline": 11,
+          "endcolumn": 33,
+          "description": "The method \u0027__cq0()\u0027 has a cognitive complexity of 1, current threshold is 1",
+          "rule": "CognitiveComplexity",
+          "ruleset": "Design",
+          "priority": 3,
+          "externalInfoUrl": "https://docs.pmd-code.org/snapshot/pmd_rules_java_design.html#cognitivecomplexity"
+        },
+        {
+          "beginline": 12,
+          "begincolumn": 18,
+          "endline": 12,
+          "endcolumn": 23,
+          "description": "Avoid unused private methods such as \u0027never()\u0027.",
+          "rule": "UnusedPrivateMethod",
+          "ruleset": "Best Practices",
+          "priority": 3,
+          "externalInfoUrl": "https://docs.pmd-code.org/snapshot/pmd_rules_java_bestpractices.html#unusedprivatemethod"
+        }
+      ]
+    }
+  ],
+  "suppressedViolations": [],
+  "processingErrors": [],
+  "configurationErrors": []
+}

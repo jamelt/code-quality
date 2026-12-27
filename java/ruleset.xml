@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<ruleset name="code-quality" xmlns="http://pmd.sourceforge.net/ruleset/2.0.0">
+  <description>code-quality's own selection, so a project's rulesets play no part</description>
+  <rule ref="category/java/design.xml/CognitiveComplexity">
+    <properties><property name="reportLevel" value="{{level}}"/></properties>
+  </rule>
+  <rule ref="category/java/bestpractices.xml/UnusedPrivateMethod"/>
+</ruleset>
