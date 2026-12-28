@@ -29,7 +29,7 @@ they name i18n.catalog.
 
 The last line sums them up: CODEQUALITY FAIL names the checkers that
 failed, ERROR the ones that could not run; otherwise PASS (with --base or
---baseline) or REPORT.`
+--baseline) or REPORT. It ends with revision=<commit of this binary>.`
 
 // checker is one subcommand that check may run.
 type checker struct {
@@ -169,7 +169,8 @@ func (cr *checkRun) verdict(f flags, out io.Writer) (bool, error) {
 		return false, errors.Errorf("check: %s could not run (see above)", strings.Join(cr.errs, ", "))
 	}
 	if len(cr.failed) > 0 {
-		_, err := fmt.Fprintf(out, "CODEQUALITY FAIL check: %s failed (of %s)\n", strings.Join(cr.failed, ", "), strings.Join(cr.ran, ", "))
+		line := fmt.Sprintf("CODEQUALITY FAIL check: %s failed (of %s)", strings.Join(cr.failed, ", "), strings.Join(cr.ran, ", "))
+		_, err := fmt.Fprintln(out, stamped(line))
 		return true, err
 	}
 	what := "nothing to check (no Go files, shell scripts, Python project, Java or Rust files, frontend.projects or i18n.catalog)"
@@ -180,7 +181,7 @@ func (cr *checkRun) verdict(f flags, out io.Writer) (bool, error) {
 	if f.diff != "" || f.baseline != "" {
 		word = "PASS"
 	}
-	_, err := fmt.Fprintf(out, "CODEQUALITY %s check: %s\n", word, what)
+	_, err := fmt.Fprintln(out, stamped("CODEQUALITY "+word+" check: "+what))
 	return false, err
 }
 

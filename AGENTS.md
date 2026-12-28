@@ -14,9 +14,10 @@ repository. Follow these steps in order. Humans should read the
   fails only on findings that are new or worse, so existing debt never
   blocks a change.
 - Output: a text report, and always a last line
-  `CODEQUALITY REPORT|PASS|FAIL|ERROR ...`. Exit status 0 = report or pass,
-  1 = fail, 2 = error. `--json FILE` writes every finding (`rule`, `file`,
-  `line`, `func`, `value`, `limit`, `message`).
+  `CODEQUALITY REPORT|PASS|FAIL|ERROR ... revision=<commit>` (the commit the
+  binary was built from; `+dirty` if that tree had changes, or `unknown`).
+  Exit status 0 = report or pass, 1 = fail, 2 = error. `--json FILE` writes
+  every finding (`rule`, `file`, `line`, `func`, `value`, `limit`, `message`).
 
 ## Step 1: make sure the tool runs
 

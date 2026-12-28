@@ -16,8 +16,9 @@
 //	code-quality i18n [flags]
 //
 // The last line printed is "CODEQUALITY REPORT ...", "CODEQUALITY PASS ...",
-// "CODEQUALITY FAIL ..." or "CODEQUALITY ERROR ...". Exit status: 0 report or
-// pass, 1 fail, 2 error.
+// "CODEQUALITY FAIL ..." or "CODEQUALITY ERROR ...", and ends with
+// "revision=<commit of this binary>". Exit status: 0 report or pass, 1 fail,
+// 2 error.
 package main
 
 import (
@@ -48,8 +49,8 @@ length, nesting, duplication, cohesion, signatures, commented-out code, test
 style, import and wiring rules) and prices it as a debt score.
 
 With --diff REF or --baseline FILE it ratchets: only findings that are new or
-worse fail. The last line is CODEQUALITY REPORT, PASS, FAIL or ERROR; the exit
-status is 0, 0, 1 or 2.
+worse fail. The last line is CODEQUALITY REPORT, PASS, FAIL or ERROR, ending in
+revision=<commit of this binary>; the exit status is 0, 0, 1 or 2.
 
 Settings come from --config FILE, else --profile NAME (a built-in profile),
 else .codequality.yml at the repository root, else the default profile.
@@ -315,7 +316,7 @@ func (inv *invocation) writeOutputs(res *model.Result, out io.Writer) error {
 	}
 	if inv.f.collect != nil {
 		inv.f.collect(res)
-		_, err := fmt.Fprintln(out, report.Verdict(res))
+		_, err := fmt.Fprintln(out, stamped(report.Verdict(res)))
 		return err
 	}
 	if err := writeFile(inv.f.jsonOut, func(w io.Writer) error { return report.JSON(w, res) }); err != nil {
@@ -329,7 +330,7 @@ func (inv *invocation) writeOutputs(res *model.Result, out io.Writer) error {
 			return err
 		}
 	}
-	_, err := fmt.Fprintln(out, report.Verdict(res))
+	_, err := fmt.Fprintln(out, stamped(report.Verdict(res)))
 	return err
 }
 
@@ -363,5 +364,5 @@ func printError(w io.Writer, err error) {
 	if rest != "" {
 		fmt.Fprintln(w, rest)
 	}
-	fmt.Fprintln(w, "CODEQUALITY ERROR", first)
+	fmt.Fprintln(w, stamped("CODEQUALITY ERROR "+first))
 }

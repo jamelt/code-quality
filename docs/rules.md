@@ -9,8 +9,9 @@ Every subcommand shares the report and ratchet flags (`--repo`, `--base`,
 `--baseline`, `--write-baseline`, `--config`, `--profile`, `--json`, `--md`,
 `--top`, `--fail`). The report shows a headline, counts per rule, the
 packages with the most offending functions, and the worst functions per rule
-(`--top N` rows). The last line is `CODEQUALITY REPORT|PASS|FAIL|ERROR ...`,
-and the exit status is 0, 0, 1 or 2. Report-only rules are listed but never
+(`--top N` rows). The last line is `CODEQUALITY REPORT|PASS|FAIL|ERROR ...`
+and ends with `revision=<commit of the binary>` (see the [README](../README.md));
+the exit status is 0, 0, 1 or 2. Report-only rules are listed but never
 fail a run.
 
 ## Ratchet

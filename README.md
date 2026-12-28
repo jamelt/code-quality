@@ -91,11 +91,14 @@ code-quality --repo . --fail check                       # full report that fail
 - `--base REF` (alias `--diff`): judge only what changed since the merge base
   with REF. Uncommitted and untracked changes count.
 - The last line of the output is always
-  `CODEQUALITY REPORT|PASS|FAIL|ERROR ...`. The exit status is 0 for a report
-  or pass, 1 for a fail and 2 for an error.
+  `CODEQUALITY REPORT|PASS|FAIL|ERROR ... revision=<commit>`. The exit status
+  is 0 for a report or pass, 1 for a fail and 2 for an error.
+- `revision=` is the last field: the full commit the binary was built from,
+  with `+dirty` after it when that tree had uncommitted changes, or `unknown`
+  when the build carries no commit (`go run`, sources without git).
 - `check` prints each checker's report under `== code-quality <name>` and
   ends with one summary line, for example
-  `CODEQUALITY FAIL check: go failed (of go, bash)`.
+  `CODEQUALITY FAIL check: go failed (of go, bash) revision=<commit>`.
 
 ## Configure it for your project
 
@@ -161,7 +164,7 @@ Run it with `--repo` and read the last line, or write `--json` and read
 
 ```bash
 out=$(code-quality --repo "$dir" --base "$base" check 2>&1); rc=$?
-verdict=$(printf '%s\n' "$out" | tail -n 1)    # CODEQUALITY PASS|REPORT|FAIL|ERROR ...
+verdict=$(printf '%s\n' "$out" | tail -n 1)    # CODEQUALITY PASS|REPORT|FAIL|ERROR ... revision=<commit>
 ```
 
 ## LLM plugin (optional, experimental)

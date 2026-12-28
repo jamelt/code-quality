@@ -61,7 +61,7 @@ func TestCheckRunsTheCheckersThatApply(t *testing.T) {
 	assert.NotContains(t, out, "== code-quality bash", "no shell scripts")
 	assert.NotContains(t, out, "== code-quality web", "no frontend.projects")
 	assert.Contains(t, out, "CODEQUALITY REPORT 2 findings in 1 files")
-	assert.True(t, bytes.HasSuffix(buf.Bytes(), []byte("CODEQUALITY REPORT check: go\n")))
+	assert.True(t, bytes.HasSuffix(buf.Bytes(), []byte("CODEQUALITY REPORT check: go revision=unknown\n")))
 }
 
 func TestCheckFailsWhenACheckerFails(t *testing.T) {
@@ -74,7 +74,7 @@ func TestCheckFailsWhenACheckerFails(t *testing.T) {
 	cmd := newCommand(&buf)
 	cmd.SetArgs([]string{"--repo", dir, "--baseline", base, "check"})
 	assert.ErrorIs(t, cmd.Execute(), errFailed)
-	assert.Contains(t, buf.String(), "CODEQUALITY FAIL check: go failed (of go)\n")
+	assert.Contains(t, buf.String(), "CODEQUALITY FAIL check: go failed (of go) revision=unknown\n")
 }
 
 func TestCheckWithNothingToCheck(t *testing.T) {

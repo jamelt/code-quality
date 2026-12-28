@@ -256,6 +256,6 @@ func TestErrorVerdictIsTheLastLine(t *testing.T) {
 	var out bytes.Buffer
 	printError(&out, errors.New("eslint runner: boom\n  at x.mjs:1\nNode.js v24"))
 	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
-	assert.Equal(t, "CODEQUALITY ERROR eslint runner: boom", lines[len(lines)-1])
+	assert.Equal(t, "CODEQUALITY ERROR eslint runner: boom revision=unknown", lines[len(lines)-1])
 	assert.Contains(t, out.String(), "at x.mjs:1")
 }
